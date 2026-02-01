@@ -19,6 +19,9 @@ const AdminUsersPage = () => {
     const [loading, setLoading] = useState(false);
     const [search, setSearch] = useState('');
     const [filters, setFilters] = useState({ role: '' });
+    const [showModal, setShowModal] = useState(false);
+    const [formData, setFormData] = useState({ name: '', email: '', password: '', role: 'analyst' });
+    const [isCreating, setIsCreating] = useState(false);
 
     const { success, error } = useToast();
     const { user: currentUser } = useAuth();
@@ -63,6 +66,28 @@ const AdminUsersPage = () => {
         }
     };
 
+    const handleCreateUser = async (e: React.FormEvent) => {
+        e.preventDefault();
+        if (!formData.name || !formData.email || !formData.password || !formData.role) {
+            error('All fields are required');
+            return;
+        }
+
+        try {
+            setIsCreating(true);
+            await userService.createUser(formData);
+            success('User created successfully');
+            setFormData({ name: '', email: '', password: '', role: 'analyst' });
+            setShowModal(false);
+            setPagination({ ...pagination, page: 1 });
+            fetchUsers();
+        } catch (err: any) {
+            error(err.response?.data?.error || 'Failed to create user');
+        } finally {
+            setIsCreating(false);
+        }
+    };
+
     return (
         <Layout>
             <div className="space-y-6">
@@ -71,6 +96,12 @@ const AdminUsersPage = () => {
                         <h1 className="text-2xl font-bold text-gray-900">User Management</h1>
                         <p className="text-gray-600">Manage system access and roles</p>
                     </div>
+                    <button
+                        onClick={() => setShowModal(true)}
+                        className="inline-flex justify-center items-center px-4 py-2 border border-transparent text-sm font-medium rounded-md text-white bg-blue-600 hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500"
+                    >
+                        <UserCog className="h-4 w-4 mr-2" /> Add New User
+                    </button>
                 </div>
 
                 {/* Filters */}
@@ -249,6 +280,100 @@ const AdminUsersPage = () => {
                     </div>
                 )}
             </div>
+
+            {/* Create User Modal */}
+            {showModal && (
+                <div className="fixed inset-0 z-50 overflow-y-auto">
+                    <div className="flex items-end justify-center min-h-screen pt-4 px-4 pb-20 text-center sm:block sm:p-0">
+                        {/* Background overlay */}
+                        <div
+                            className="fixed inset-0 bg-gray-500 bg-opacity-75 transition-opacity"
+                            onClick={() => setShowModal(false)}
+                        ></div>
+
+                        {/* Modal */}
+                        <div className="inline-block align-bottom bg-white rounded-lg text-left overflow-hidden shadow-xl transform transition-all sm:my-8 sm:align-middle sm:max-w-lg sm:w-full">
+                            <div className="bg-white px-4 pt-5 pb-4 sm:p-6 sm:pb-4">
+                                <div className="sm:flex sm:items-start">
+                                    <div className="mt-3 text-center sm:mt-0 sm:text-left w-full">
+                                        <h3 className="text-lg leading-6 font-medium text-gray-900 mb-4">Create New User</h3>
+
+                                        <form onSubmit={handleCreateUser} className="space-y-4">
+                                            <div>
+                                                <label className="block text-sm font-medium text-gray-700">Name</label>
+                                                <input
+                                                    type="text"
+                                                    value={formData.name}
+                                                    onChange={(e) => setFormData({ ...formData, name: e.target.value })}
+                                                    className="mt-1 block w-full border-gray-300 rounded-md shadow-sm focus:border-blue-500 focus:ring-blue-500 sm:text-sm border p-2"
+                                                    placeholder="John Doe"
+                                                    required
+                                                />
+                                            </div>
+
+                                            <div>
+                                                <label className="block text-sm font-medium text-gray-700">Email</label>
+                                                <input
+                                                    type="email"
+                                                    value={formData.email}
+                                                    onChange={(e) => setFormData({ ...formData, email: e.target.value })}
+                                                    className="mt-1 block w-full border-gray-300 rounded-md shadow-sm focus:border-blue-500 focus:ring-blue-500 sm:text-sm border p-2"
+                                                    placeholder="john@example.com"
+                                                    required
+                                                />
+                                            </div>
+
+                                            <div>
+                                                <label className="block text-sm font-medium text-gray-700">Password</label>
+                                                <input
+                                                    type="password"
+                                                    value={formData.password}
+                                                    onChange={(e) => setFormData({ ...formData, password: e.target.value })}
+                                                    className="mt-1 block w-full border-gray-300 rounded-md shadow-sm focus:border-blue-500 focus:ring-blue-500 sm:text-sm border p-2"
+                                                    placeholder="Enter password"
+                                                    required
+                                                />
+                                            </div>
+
+                                            <div>
+                                                <label className="block text-sm font-medium text-gray-700">Role</label>
+                                                <select
+                                                    value={formData.role}
+                                                    onChange={(e) => setFormData({ ...formData, role: e.target.value })}
+                                                    className="mt-1 block w-full border-gray-300 rounded-md shadow-sm focus:border-blue-500 focus:ring-blue-500 sm:text-sm border p-2"
+                                                    required
+                                                >
+                                                    <option value="viewer">Viewer</option>
+                                                    <option value="analyst">Analyst</option>
+                                                    <option value="admin">Admin</option>
+                                                </select>
+                                            </div>
+
+                                            <div className="mt-6 flex gap-3 justify-end">
+                                                <button
+                                                    type="button"
+                                                    onClick={() => setShowModal(false)}
+                                                    className="inline-flex justify-center py-2 px-4 border border-gray-300 rounded-md shadow-sm text-sm font-medium text-gray-700 bg-white hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500"
+                                                    disabled={isCreating}
+                                                >
+                                                    Cancel
+                                                </button>
+                                                <button
+                                                    type="submit"
+                                                    className="inline-flex justify-center py-2 px-4 border border-transparent rounded-md shadow-sm text-sm font-medium text-white bg-blue-600 hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 disabled:opacity-50"
+                                                    disabled={isCreating}
+                                                >
+                                                    {isCreating ? 'Creating...' : 'Create User'}
+                                                </button>
+                                            </div>
+                                        </form>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            )}
         </Layout>
     );
 };

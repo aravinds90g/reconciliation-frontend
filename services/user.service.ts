@@ -12,6 +12,11 @@ export const userService = {
     return response.data;
   },
 
+  createUser: async (data: { name: string; email: string; password: string; role: string }) => {
+    const response = await api.post<ApiResponse<{ user: User }>>('/users', data);
+    return response.data;
+  },
+
   updateUser: async (id: string, data: { role?: string; isActive?: boolean }) => {
     const response = await api.put<ApiResponse<{ user: User }>>(`/users/${id}`, data);
     return response.data;
